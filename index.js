@@ -9,7 +9,7 @@ app.use(express.static('public'));
 const leerlingenDB = {
   "a9f8x2k1": {
     naam: "Mijn Rooster",
-    icalUrl: "https://somtoday.nl"
+    icalUrl: "https://leerling.somtoday.nl/rooster"
   }
 };
 
