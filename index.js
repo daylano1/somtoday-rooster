@@ -6,7 +6,7 @@ app.use(cors());
 app.use(express.static('public'));
 
 // Jouw volledige Google Apps Script link
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwawAMQ8JKH6PUel8QI2k4zl2gqRBE7dvgrx6-9RbaHo872Id9-sK2G0wqDlr04Gks/exec";
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyaANeMjOOMhxlvz66xP-wFY2J1t_WNEw8y9L9cr1GsBpwQZf-1a6J1zp7bLQTecgYH/exec";
 
 app.get('/api/rooster', async (req, res) => {
   const token = req.query.token;
