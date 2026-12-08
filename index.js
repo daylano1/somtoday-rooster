@@ -6,33 +6,20 @@ const app = express();
 app.use(cors());
 app.use(express.static('public'));
 
-const leerlingenDB = {
-  "a9f8x2k1": {
-    naam: "Mijn Rooster",
-    icalUrl: "https://somtoday.nl"
-  }
-};
+// Jouw werkende Google Apps Script tussenserver
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwawAMQ8JKH6PUel8QI2k4zl2gqRBE7dvgrx6-9RbaHo872Id9-sK2G0wqDlr04Gks/exec";
 
 app.get('/api/rooster', async (req, res) => {
-  const leerling = leerlingenDB[req.query.token];
-  if (!leerling) return res.status(404).json({ error: "Pasje niet herkend." });
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ error: "Geen pas-token." });
 
   try {
-    // Haal het bestand op met een normale browser-header zodat Somtoday het niet blokkeert
-    const response = await fetch(leerling.icalUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      }
-    });
+    const response = await fetch(`${GOOGLE_SCRIPT_URL}?token=${token}`);
+    const data = await response.json();
 
-    if (!response.ok) {
-      return res.status(500).json({ error: `Somtoday blokkeert toegang (Status: ${response.status})` });
-    }
+    if (data.error) return res.status(404).json({ error: data.error });
 
-    const icsTekst = await response.text();
-    const events = ical.sync.parseICS(icsTekst);
-
-    // Bepaal de datum van vandaag in Nederlandse tijd
+    const events = ical.sync.parseICS(data.ics);
     const vandaag = new Date().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' });
     const lessen = [];
 
@@ -55,7 +42,7 @@ app.get('/api/rooster', async (req, res) => {
     }
 
     lessen.sort((a, b) => a.timestamp - b.timestamp);
-    res.json({ naam: leerling.naam, lessen });
+    res.json({ naam: data.naam, lessen });
   } catch (e) {
     res.status(500).json({ error: "Fout: " + e.message });
   }
