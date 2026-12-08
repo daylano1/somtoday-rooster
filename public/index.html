@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooster</title>
+  <style>
+    body { font-family: sans-serif; background: #f4f6f8; padding: 20px; max-width: 500px; margin: auto; }
+    .les { background: #fff; padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 5px solid #007bff; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+    .tijd { font-weight: 700; color: #555; }
+    .vak { font-size: 1.2em; margin: 5px 0; }
+    .lokaal { color: #007bff; font-weight: 700; }
+    .btn { display: inline-block; background: #007bff; color: #fff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2 id="titel">Laden...</h2>
+  <div id="lijst"></div>
+  <script>
+    async function run() {
+      const t = new URLSearchParams(location.search).get("token");
+      if (!t) {
+        document.getElementById("titel").innerText = "Klaar om te scannen!";
+        document.getElementById("lijst").innerHTML = "<a class='btn' href='?token=a9f8x2k1'>Simuleer Pas-scan (Mijn Rooster)</a>";
+        return;
+      }
+      const r = await fetch("/api/rooster?token=" + t);
+      const d = await r.json();
+      if (d.error) {
+        document.getElementById("titel").innerText = d.error;
+        return;
+      }
+      document.getElementById("titel").innerText = d.naam;
+      const l = document.getElementById("lijst");
+      if (!d.lessen.length) {
+        l.innerHTML = "<p>Geen lessen vandaag!</p>";
+        return;
+      }
+      d.lessen.forEach(x => {
+        l.innerHTML += "<div class='les'><div class='tijd'>" + x.start + " - " + x.eind + "</div><div class='vak'>" + x.vak + "</div><div class='lokaal'>Lokaal: " + x.lokaal + "</div></div>";
+      });
+    }
+    run();
+  </script>
+</body>
+</html>
