@@ -9,7 +9,7 @@ app.use(express.static('public'));
 const leerlingenDB = {
   "a9f8x2k1": {
     naam: "Mijn Rooster",
-    icalUrl: "https://leerling.somtoday.nl/rooster"
+    icalUrl: "https://somtoday.nl"
   }
 };
 
@@ -18,27 +18,46 @@ app.get('/api/rooster', async (req, res) => {
   if (!leerling) return res.status(404).json({ error: "Pasje niet herkend." });
 
   try {
-    const events = await ical.async.fromURL(leerling.icalUrl);
-    const vandaag = new Date().toDateString();
+    // Haal het bestand op met een normale browser-header zodat Somtoday het niet blokkeert
+    const response = await fetch(leerling.icalUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+
+    if (!response.ok) {
+      return res.status(500).json({ error: `Somtoday blokkeert toegang (Status: ${response.status})` });
+    }
+
+    const icsTekst = await response.text();
+    const events = ical.sync.parseICS(icsTekst);
+
+    // Bepaal de datum van vandaag in Nederlandse tijd
+    const vandaag = new Date().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' });
     const lessen = [];
 
     for (let k in events) {
       const ev = events[k];
-      if (ev.type === 'VEVENT' && ev.start && new Date(ev.start).toDateString() === vandaag) {
-        lessen.push({
-          vak: ev.summary,
-          lokaal: ev.location || "Geen lokaal",
-          start: new Date(ev.start).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
-          eind: new Date(ev.end).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
-          timestamp: new Date(ev.start).getTime()
-        });
+      if (ev.type === 'VEVENT' && ev.start) {
+        const startDatum = new Date(ev.start);
+        const lesDatum = startDatum.toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' });
+
+        if (lesDatum === vandaag) {
+          lessen.push({
+            vak: ev.summary,
+            lokaal: ev.location || "Geen lokaal",
+            start: startDatum.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
+            eind: new Date(ev.end).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
+            timestamp: startDatum.getTime()
+          });
+        }
       }
     }
 
     lessen.sort((a, b) => a.timestamp - b.timestamp);
     res.json({ naam: leerling.naam, lessen });
   } catch (e) {
-    res.status(500).json({ error: "Fout bij laden." });
+    res.status(500).json({ error: "Fout: " + e.message });
   }
 });
 
